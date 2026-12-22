@@ -1,6 +1,6 @@
 /*HINTS-LABEL*/
 (() => {
-  const VERSI = '1.2';
+  const VERSI = '1.3';
   let asli = null, antre = false;
   // terlihat = minimal satu titik area rekam pasien benar-benar tampil di layar
   const terlihat = el => {
@@ -29,6 +29,32 @@
         + ' terbaca=' + /RM\s*:\s*\d+/.test(h.parentElement.textContent)
         + ' tengah=' + (t ? t.tagName + '.' + String(t.className).slice(0, 40) : '-');
     }).join(' | ') || 'kolom nama tidak ditemukan';
+  // ikon tab: 2 huruf nama, warna dari RM (tetap terbaca saat tab sempit)
+  let ikon = null, ikonAsli = [], rmIkon = '';
+  const pasangIkon = (nama, rm) => {
+    if (ikon && rmIkon === rm && ikon.isConnected) return;
+    const c = document.createElement('canvas');
+    c.width = c.height = 32;
+    const g = c.getContext('2d');
+    g.fillStyle = 'hsl(' + (Number(rm) * 137 % 360) + ',75%,30%)';
+    g.fillRect(0, 0, 32, 32);
+    g.fillStyle = '#fff'; g.font = 'bold 21px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(nama.slice(0, 2).toUpperCase(), 16, 17);
+    if (ikon) ikon.remove();
+    else { ikonAsli = [...document.querySelectorAll('link[rel~="icon"]')]; ikonAsli.forEach(l => l.remove()); }
+    ikon = document.createElement('link');
+    ikon.rel = 'icon'; ikon.href = c.toDataURL(); rmIkon = rm;
+    document.head.appendChild(ikon);
+  };
+  const lepasIkon = () => {
+    if (!ikon) return;
+    ikon.remove(); ikon = null;
+    if (ikonAsli.length) ikonAsli.forEach(l => document.head.appendChild(l));
+    else {
+      const l = document.createElement('link'); l.rel = 'icon'; l.href = '/favicon.ico';
+      document.head.appendChild(l);
+    }
+  };
   const cek = () => {
     const ada = new Map();
     for (const h of document.querySelectorAll('div.sidebar_label')) {
@@ -41,6 +67,7 @@
     let b = document.getElementById('lbl-pasien');
     if (!ada.size) {
       if (b) b.remove();
+      lepasIkon();
       if (asli !== null) { document.title = asli; asli = null; }
       return;
     }
@@ -52,7 +79,14 @@
       document.body.appendChild(b);
     }
     if (b.textContent !== t) b.textContent = t;
-    if (document.title !== t) { if (asli === null) asli = document.title; document.title = t; }
+    let judul = t;
+    if (ada.size === 1) {
+      const [rm, n] = [...ada][0];
+      const nama = n.replace(/^(Tn|Ny|Nn|An|By|Sdri|Sdr)\b\.?\s*/i, '') || n;
+      judul = nama + ' · RM ' + rm;
+      pasangIkon(nama, rm);
+    } else lepasIkon();
+    if (document.title !== judul) { if (asli === null) asli = document.title; document.title = judul; }
   };
   // tombol lapor: menyalin info teknis saja, tanpa nama/RM
   const tombol = document.createElement('button');
