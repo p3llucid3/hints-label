@@ -1,6 +1,6 @@
 /*HINTS-LABEL*/
 (() => {
-  const VERSI = '1.1';
+  const VERSI = '1.2';
   let asli = null, antre = false;
   // terlihat = minimal satu titik area rekam pasien benar-benar tampil di layar
   const terlihat = el => {
@@ -8,11 +8,27 @@
     const x1 = Math.max(r.left, 0), x2 = Math.min(r.right, innerWidth);
     const y1 = Math.max(r.top, 0), y2 = Math.min(r.bottom, innerHeight);
     if (x2 <= x1 || y2 <= y1) return false;
-    return [[.1, .5], [.5, .5], [.9, .5], [.5, .2], [.5, .8]].some(([a, b]) => {
+    const p = [.05, .2, .35, .5, .65, .8, .95];
+    return p.some(a => p.some(b => {
       const h = document.elementFromPoint(x1 + (x2 - x1) * a, y1 + (y2 - y1) * b);
       return h && el.contains(h);
-    });
+    }));
   };
+  // diagnosa untuk laporan: hanya info teknis, tanpa isi halaman
+  const diag = () => [...document.querySelectorAll('div.sidebar_label')]
+    .filter(h => h.textContent.trim() === 'Nama & No RM. Pasien')
+    .map((h, i) => {
+      const area = h.closest('.container-fluid');
+      if (!area) return i + ': area tidak ada';
+      const r = area.getBoundingClientRect();
+      const x = (Math.max(r.left, 0) + Math.min(r.right, innerWidth)) / 2;
+      const y = (Math.max(r.top, 0) + Math.min(r.bottom, innerHeight)) / 2;
+      const t = document.elementFromPoint(x, y);
+      return i + ': kotak ' + [r.left, r.top, r.width, r.height].map(Math.round).join(',')
+        + ' terlihat=' + terlihat(area)
+        + ' terbaca=' + /RM\s*:\s*\d+/.test(h.parentElement.textContent)
+        + ' tengah=' + (t ? t.tagName + '.' + String(t.className).slice(0, 40) : '-');
+    }).join(' | ') || 'kolom nama tidak ditemukan';
   const cek = () => {
     const ada = new Map();
     for (const h of document.querySelectorAll('div.sidebar_label')) {
@@ -54,6 +70,7 @@
       'Layar: ' + innerWidth + 'x' + innerHeight,
       'Label tampil: ' + (document.getElementById('lbl-pasien') ? 'ya' : 'tidak'),
       'Kolom nama di halaman: ' + document.querySelectorAll('div.sidebar_label').length,
+      'Diagnosa: ' + diag(),
       'Keterangan: ' + ket.replace(/\d{5,}/g, '[angka]')
     ].join('\n');
     const t = document.createElement('textarea');
