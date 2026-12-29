@@ -1,7 +1,7 @@
 /*HINTS-LABEL*/
 (() => {
-  const VERSI = '1.5';
-  let asli = null, antre = false;
+  const VERSI = '1.6';
+  let asli = null, tunda = 0, terakhir = 0;
   // terlihat = minimal satu titik area rekam pasien benar-benar tampil di layar
   const terlihat = el => {
     const r = el.getBoundingClientRect();
@@ -128,8 +128,14 @@
     else prompt('Salin teks ini lalu tempel ke chat Claude:', teks);
   });
   document.body.appendChild(tombol);
-  const picu = () => { if (antre) return; antre = true; setTimeout(() => { antre = false; cek(); }, 200); };
+  // HINTS bisa membatalkan timer halaman, jadi pemicu tidak boleh bergantung pada timer saja
+  const jalan = () => { terakhir = Date.now(); cek(); };
+  const picu = () => {
+    if (Date.now() - terakhir > 200) jalan();
+    clearTimeout(tunda); tunda = setTimeout(jalan, 250);
+  };
   new MutationObserver(picu).observe(document.body, { subtree: true, childList: true, attributes: true });
+  for (const e of ['click', 'keyup', 'scroll', 'resize', 'focus', 'mouseover']) addEventListener(e, picu, true);
   setInterval(cek, 1000);
   cek();
 })();
