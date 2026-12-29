@@ -1,6 +1,6 @@
 /*HINTS-LABEL*/
 (() => {
-  const VERSI = '1.3';
+  const VERSI = '1.4';
   let asli = null, antre = false;
   // terlihat = minimal satu titik area rekam pasien benar-benar tampil di layar
   const terlihat = el => {
@@ -26,7 +26,7 @@
       const t = document.elementFromPoint(x, y);
       return i + ': kotak ' + [r.left, r.top, r.width, r.height].map(Math.round).join(',')
         + ' terlihat=' + terlihat(area)
-        + ' terbaca=' + /RM\s*:\s*\d+/.test(h.parentElement.textContent)
+        + ' terbaca=' + /RM\s*[:.]\s*\d+/.test(h.parentElement.textContent)
         + ' tengah=' + (t ? t.tagName + '.' + String(t.className).slice(0, 40) : '-');
     }).join(' | ') || 'kolom nama tidak ditemukan';
   // ikon tab: 2 huruf nama, warna dari RM (tetap terbaca saat tab sempit)
@@ -61,7 +61,7 @@
       if (h.textContent.trim() !== 'Nama & No RM. Pasien') continue;
       const area = h.closest('.container-fluid');
       if (!area || !terlihat(area)) continue;
-      const m = h.parentElement.textContent.match(/Nama & No RM\. Pasien\s*([\s\S]{2,90}?)\s*RM\s*:\s*(\d+)/);
+      const m = h.parentElement.textContent.match(/Nama & No RM\. Pasien\s*([\s\S]{2,90}?)\s*RM\s*[:.]\s*(\d+)/);
       if (m) ada.set(m[2], m[1].replace(/\s+/g, ' ').trim());
     }
     let b = document.getElementById('lbl-pasien');
